@@ -113,7 +113,7 @@ async fn upload(
     };
     let summary = format!(
         "{} metrics ({} samples), {} workouts, {} state of mind, {} ECG, {} symptoms, \
-         {} medications, {} cycle tracking, {} heart rate notifications",
+         {} medications, {} heart rate notifications",
         export.metrics.len(),
         export.total_samples(),
         export.workouts.len(),
@@ -121,7 +121,6 @@ async fn upload(
         export.ecg.len(),
         export.symptoms.len(),
         export.medications.len(),
-        export.cycle_tracking.len(),
         export.heart_rate_notifications.len(),
     );
     // Stored before answering: a failure returns 500 so the app retries the
@@ -129,6 +128,8 @@ async fn upload(
     match app.store.save(&export).await {
         Ok(saved) => {
             log::info!("saved {} rows from {summary}", saved.rows);
+            let store = app.store.clone();
+            tokio::spawn(async move { store.optimize(&saved.tables).await });
             (
                 StatusCode::OK,
                 format!("Saved {} rows: {summary}", saved.rows),

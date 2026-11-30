@@ -12,6 +12,8 @@ pub struct Store {
 #[derive(Default, Debug)]
 pub struct Saved {
     pub rows: usize,
+    /// Tables that received rows, to be deduplicated afterwards.
+    pub tables: Vec<&'static str>,
 }
 
 impl Store {
@@ -21,7 +23,7 @@ impl Store {
 
     async fn insert<T>(
         &self,
-        table: &str,
+        table: &'static str,
         rows: &[T],
         saved: &mut Saved,
     ) -> clickhouse::error::Result<()>
@@ -39,11 +41,28 @@ impl Store {
         insert.end().await?;
         log::info!("{table}: {} rows", rows.len());
         saved.rows += rows.len();
+        saved.tables.push(table);
         Ok(())
     }
 
-    /// Writes the whole export. Tables are ReplacingMergeTree keyed on content,
-    /// so a retried upload replaces rows instead of duplicating them; read with FINAL.
+    /// Merges the given ReplacingMergeTree tables so re-uploaded rows collapse
+    /// right away instead of whenever ClickHouse gets to it.
+    pub async fn optimize(&self, tables: &[&'static str]) {
+        for table in tables {
+            if let Err(err) = self
+                .client
+                .query(&format!("OPTIMIZE TABLE {table} FINAL"))
+                .execute()
+                .await
+            {
+                log::error!("OPTIMIZE {table} failed: {err}");
+            }
+        }
+        log::info!("optimized {}", tables.join(", "));
+    }
+
+    /// Writes the whole export, one insert per table. Tables are
+    /// ReplacingMergeTree keyed on content, so a retried upload replaces rows.
     pub async fn save(&self, export: &Export) -> clickhouse::error::Result<Saved> {
         let mut saved = Saved::default();
 
@@ -89,12 +108,6 @@ impl Store {
         self.insert(
             "medications",
             &medication_rows(&export.medications),
-            &mut saved,
-        )
-        .await?;
-        self.insert(
-            "cycle_tracking",
-            &cycle_tracking_rows(&export.cycle_tracking),
             &mut saved,
         )
         .await?;

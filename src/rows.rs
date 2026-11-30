@@ -629,33 +629,6 @@ pub fn medication_rows(items: &[Medication]) -> Vec<MedicationRow> {
 }
 
 #[derive(Row, Serialize, Debug)]
-pub struct CycleTrackingRow {
-    #[serde(with = "dt::datetime")]
-    pub start: DateTime<Utc>,
-    #[serde(with = "dt::datetime")]
-    pub end: DateTime<Utc>,
-    pub name: String,
-    pub value: String,
-    pub is_cycle_start: bool,
-}
-
-pub fn cycle_tracking_rows(items: &[CycleTracking]) -> Vec<CycleTrackingRow> {
-    items
-        .iter()
-        .filter_map(|x| {
-            let start = time::parse_opt(x.start.as_ref())?;
-            Some(CycleTrackingRow {
-                start,
-                end: time::parse_opt(x.end.as_ref()).unwrap_or(start),
-                name: x.name.clone()?,
-                value: s(&x.value),
-                is_cycle_start: x.is_cycle_start.unwrap_or_default(),
-            })
-        })
-        .collect()
-}
-
-#[derive(Row, Serialize, Debug)]
 pub struct HeartRateNotificationRow {
     #[serde(with = "clickhouse::serde::uuid")]
     pub id: Uuid,
@@ -789,7 +762,6 @@ mod tests {
         assert_eq!(volts[1].sample_index, 1);
         assert_eq!(symptom_rows(&e.symptoms).len(), 1);
         assert_eq!(medication_rows(&e.medications)[0].codings[0].0, "5640");
-        assert!(cycle_tracking_rows(&e.cycle_tracking)[0].is_cycle_start);
         let (n, d) = heart_rate_notification_rows(&e.heart_rate_notifications);
         assert_eq!((n.len(), d.len()), (1, 1));
         assert_eq!(d[0].notification_id, n[0].id);
