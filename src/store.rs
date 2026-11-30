@@ -45,6 +45,36 @@ impl Store {
         Ok(())
     }
 
+    /// One insert for all metrics, each sample parsed and written as it goes,
+    /// so memory stays flat however large the export is.
+    async fn insert_metrics(
+        &self,
+        export: &Export,
+        saved: &mut Saved,
+    ) -> clickhouse::error::Result<()> {
+        let mut insert: Option<clickhouse::insert::Insert<MetricRow>> = None;
+        let mut count = 0;
+        for m in &export.metrics {
+            for raw in &m.data {
+                let Some(row) = metric_row(m, raw) else {
+                    continue;
+                };
+                if insert.is_none() {
+                    insert = Some(self.client.insert::<MetricRow>("metrics").await?);
+                }
+                insert.as_mut().unwrap().write(&row).await?;
+                count += 1;
+            }
+        }
+        if let Some(insert) = insert {
+            insert.end().await?;
+            log::info!("metrics: {count} rows");
+            saved.rows += count;
+            saved.tables.push("metrics");
+        }
+        Ok(())
+    }
+
     /// Merges the given ReplacingMergeTree tables so re-uploaded rows collapse
     /// right away instead of whenever ClickHouse gets to it.
     pub async fn optimize(&self, tables: &[&'static str]) {
@@ -66,8 +96,7 @@ impl Store {
     pub async fn save(&self, export: &Export) -> clickhouse::error::Result<Saved> {
         let mut saved = Saved::default();
 
-        self.insert("metrics", &metric_rows(&export.metrics), &mut saved)
-            .await?;
+        self.insert_metrics(export, &mut saved).await?;
 
         let w = workout_rows(&export.workouts);
         self.insert("workouts", &w.workouts, &mut saved).await?;

@@ -101,6 +101,8 @@ async fn upload(State(app): State<Arc<App>>, body: Bytes) -> (StatusCode, String
         export.medications.len(),
         export.heart_rate_notifications.len(),
     );
+    // The export now owns copies of everything it needs.
+    drop(body);
     // Stored before answering: a failure returns 500 so the app retries the
     // export instead of believing it was saved.
     match app.store.save(&export).await {
