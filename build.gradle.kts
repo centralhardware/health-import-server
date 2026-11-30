@@ -16,7 +16,7 @@ dependencies {
     implementation("io.ktor:ktor-serialization-kotlinx-json:$ktorVersion")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
     implementation("com.clickhouse:clickhouse-jdbc:0.8.6")
-    implementation("org.flywaydb:flyway-core:11.9.0")
+    implementation("org.flywaydb:flyway-core:13.13.0")
     implementation("org.flywaydb:flyway-database-clickhouse:10.18.0")
     implementation("org.slf4j:slf4j-simple:2.0.17")
     testImplementation(kotlin("test"))
