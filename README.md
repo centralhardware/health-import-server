@@ -1,59 +1,68 @@
 # Health Import Server
-Storage backend for https://www.healthexportapp.com
 
-Official documentation on the JSON format that the request submodule parses can be found here: https://github.com/Lybron/health-auto-export/wiki/API-Export---JSON-Format
+Storage backend for [Health Auto Export](https://www.healthexportapp.com)'s REST API automation.
+It takes the JSON export on `POST /upload` and writes it into ClickHouse. The JSON format is
+documented at https://help.healthyapps.dev/en/health-auto-export/export-format.
 
-The server is implemented in Kotlin using Ktor and stores metrics in ClickHouse. ECG voltages include an additional `sample_index` column to avoid deduplication when timestamps repeat and use `DateTime64` to preserve sub-second precision. Each ECG entry id is generated deterministically from the record data so repeated uploads replace existing rows.
-Database schema migrations are managed with Flyway and run automatically when the server starts. Migration scripts live under `src/main/resources/db/migration` and create all eleven tables (`metrics`, `workouts`, `state_of_mind`, `workout_routes`, `workout_heart_rate_data`, `workout_heart_rate_recovery`, `workout_step_count_log`, `workout_walking_running_distance`, `workout_active_energy`, `ecg`, and `ecg_voltage`).
+Written in Rust (axum + the `clickhouse` HTTP client).
 
-## Flyway and ClickHouse
-Flyway requires a ClickHouse extension in order to recognize `jdbc:clickhouse` URLs. The Gradle build includes this dependency:
+## What is stored
 
-```kotlin
-implementation("org.flywaydb:flyway-database-clickhouse:10.18.0")
-```
+| Export key | Tables |
+|---|---|
+| `metrics` | `metrics`: one row per sample, including heart rate Min/Avg/Max, blood pressure, aggregated and per-segment sleep, blood glucose meal time, nutrition food type, insulin reason. Any other numeric keys go into `extra` |
+| `workouts` (v1 and v2) | `workouts`, `workout_routes`, `workout_heart_rate_data`, `workout_heart_rate_recovery`, `workout_step_count_log`, `workout_walking_running_distance`, `workout_active_energy`, and `workout_series` for every other time series (basalEnergy, cyclingPower, ...). Any other `{qty, units}` totals go into `workouts.quantities` |
+| `stateOfMind` | `state_of_mind` |
+| `ecg` | `ecg`, `ecg_voltage` |
+| `symptoms` | `symptoms` |
+| `medications` | `medications` |
+| `cycleTracking` | `cycle_tracking` |
+| `heartRateNotifications` | `heart_rate_notifications`, `heart_rate_notification_data` |
 
-If this dependency is missing you'll encounter `No database found to handle jdbc:clickhouse` during startup.
+All timestamps are stored in UTC. Every table is a `ReplacingMergeTree` keyed on the record's
+content or id, so when the app re-sends an export the rows are replaced, not duplicated.
+
+Each table name is a `Buffer` (flushes after 10–60 s, or once it holds 1,000–100,000 rows), so
+frequent small uploads don't create a part per insert. The data itself lives in `<table>_data`.
+Query `<table>_data FINAL` for deduplicated results. Rows still in a buffer are lost if ClickHouse
+is killed hard before the flush. Records with no id of their own (v1 workouts, ECGs, heart-rate notifications) get a
+deterministic UUIDv5.
+
+The upload is written before the response goes out. A storage failure returns `500`, so the app
+retries instead of treating the data as delivered.
+
+## Migrations
+
+`migrations/V<n>__<name>.sql` are compiled into the binary and applied in order at startup. Each
+applied version is recorded in `schema_migrations`. Table names are unqualified and resolve in
+`CLICKHOUSE_DATABASE`. The server does not create the database: run `setup.sql` once as an admin
+first. To add a migration, add the file and register it in
+`src/migrate.rs`.
 
 ## Configuration
-You can configure the application using environment variables:
-- `CLICKHOUSE_DSN`: The DSN (Data Source Name) for connecting to ClickHouse
-- `CLICKHOUSE_DATABASE`: The database in ClickHouse to store metrics
 
+| Variable | Default | |
+|---|---|---|
+| `CLICKHOUSE_URL` | (required) | HTTP endpoint, e.g. `http://clickhouse:8123` |
+| `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | | |
+| `CLICKHOUSE_DATABASE` | `health` | must exist, see `setup.sql` |
+| `API_TOKEN` | | when set, `/upload` requires `Authorization: Bearer <token>` (add it as a header in the automation) |
+| `PORT` | `8080` | |
+| `MAX_BODY_MB` | `512` | |
+| `RUST_LOG` | | e.g. `info` |
 
-## Running in docker
-The image can be built with this command (not on dockerhub yet):
-```
-docker build -t health-import:latest
-```
+`GET /health` returns 200 when ClickHouse answers.
 
-You can run the container with environment variables:
-```
-docker run -e CLICKHOUSE_DSN=clickhouse://username:password@hostname:9000/database -e CLICKHOUSE_DATABASE=health health-import:latest
-```
+## Running
 
-Or using docker-compose:
-```yaml
-version: '3'
-services:
-  health-import:
-    image: health-import:latest
-    environment:
-      - CLICKHOUSE_DSN=clickhouse://username:password@hostname:9000/database
-      - CLICKHOUSE_DATABASE=health
+```
+docker run -p 8080:8080 -e CLICKHOUSE_URL=http://clickhouse:8123 -e RUST_LOG=info \
+  ghcr.io/centralhardware/health-import-server:latest
 ```
 
-## How to use this with Health Export App (aka. API Export)
-1. Run the server on a machine on your local home network.
-2. Configure the API Export to point to the server.
-3. Enable automatic syncing 
+In Health Auto Export, create a REST API automation that points to `http://<host>:8080/upload`, with
+format JSON and export version 2.
 
-## Kotlin Server
-The server is written in Kotlin using Ktor. Upload requests are accepted on `/upload`.
-Run the application locally with Gradle:
+## License
 
-```bash
-gradle run
-```
-
-
+MIT

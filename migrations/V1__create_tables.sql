@@ -1,6 +1,4 @@
-CREATE DATABASE IF NOT EXISTS ${database};
-
-CREATE TABLE IF NOT EXISTS ${database}.metrics (
+CREATE TABLE IF NOT EXISTS metrics (
     timestamp DateTime,
     metric_name LowCardinality(String),
     metric_unit LowCardinality(String),
@@ -16,7 +14,7 @@ CREATE TABLE IF NOT EXISTS ${database}.metrics (
     PRIMARY KEY (timestamp, metric_name)
 ) ENGINE = ReplacingMergeTree();
 
-CREATE TABLE IF NOT EXISTS ${database}.workouts (
+CREATE TABLE IF NOT EXISTS workouts (
     id UUID,
     name LowCardinality(String),
     start DateTime,
@@ -34,7 +32,7 @@ CREATE TABLE IF NOT EXISTS ${database}.workouts (
     PRIMARY KEY (id)
 ) ENGINE = ReplacingMergeTree();
 
-CREATE TABLE IF NOT EXISTS ${database}.workout_routes (
+CREATE TABLE IF NOT EXISTS workout_routes (
     workout_id UUID,
     timestamp DateTime,
     lat Float64,
@@ -49,7 +47,7 @@ CREATE TABLE IF NOT EXISTS ${database}.workout_routes (
     PRIMARY KEY (workout_id, timestamp)
 ) ENGINE = ReplacingMergeTree();
 
-CREATE TABLE IF NOT EXISTS ${database}.workout_heart_rate_data (
+CREATE TABLE IF NOT EXISTS workout_heart_rate_data (
     workout_id UUID,
     timestamp DateTime,
     qty Float64,
@@ -61,7 +59,7 @@ CREATE TABLE IF NOT EXISTS ${database}.workout_heart_rate_data (
     PRIMARY KEY (workout_id, timestamp)
 ) ENGINE = ReplacingMergeTree();
 
-CREATE TABLE IF NOT EXISTS ${database}.workout_heart_rate_recovery (
+CREATE TABLE IF NOT EXISTS workout_heart_rate_recovery (
     workout_id UUID,
     timestamp DateTime,
     qty Float64,
@@ -73,7 +71,7 @@ CREATE TABLE IF NOT EXISTS ${database}.workout_heart_rate_recovery (
     PRIMARY KEY (workout_id, timestamp)
 ) ENGINE = ReplacingMergeTree();
 
-CREATE TABLE IF NOT EXISTS ${database}.workout_step_count_log (
+CREATE TABLE IF NOT EXISTS workout_step_count_log (
     workout_id UUID,
     timestamp DateTime,
     qty Float64,
@@ -82,7 +80,7 @@ CREATE TABLE IF NOT EXISTS ${database}.workout_step_count_log (
     PRIMARY KEY (workout_id, timestamp)
 ) ENGINE = ReplacingMergeTree();
 
-CREATE TABLE IF NOT EXISTS ${database}.workout_walking_running_distance (
+CREATE TABLE IF NOT EXISTS workout_walking_running_distance (
     workout_id UUID,
     timestamp DateTime,
     qty Float64,
@@ -91,7 +89,7 @@ CREATE TABLE IF NOT EXISTS ${database}.workout_walking_running_distance (
     PRIMARY KEY (workout_id, timestamp)
 ) ENGINE = ReplacingMergeTree();
 
-CREATE TABLE IF NOT EXISTS ${database}.workout_active_energy (
+CREATE TABLE IF NOT EXISTS workout_active_energy (
     workout_id UUID,
     timestamp DateTime,
     qty Float64,
@@ -100,7 +98,7 @@ CREATE TABLE IF NOT EXISTS ${database}.workout_active_energy (
     PRIMARY KEY (workout_id, timestamp)
 ) ENGINE = ReplacingMergeTree();
 
-CREATE TABLE IF NOT EXISTS ${database}.ecg (
+CREATE TABLE IF NOT EXISTS ecg (
     id UUID,
     classification LowCardinality(String),
     source LowCardinality(String),
@@ -112,7 +110,7 @@ CREATE TABLE IF NOT EXISTS ${database}.ecg (
     PRIMARY KEY (id)
 ) ENGINE = ReplacingMergeTree();
 
-CREATE TABLE IF NOT EXISTS ${database}.ecg_voltage (
+CREATE TABLE IF NOT EXISTS ecg_voltage (
     ecg_id UUID,
     sample_index UInt32,
     timestamp DateTime64(9),
@@ -121,7 +119,7 @@ CREATE TABLE IF NOT EXISTS ${database}.ecg_voltage (
     PRIMARY KEY (ecg_id, sample_index)
 ) ENGINE = ReplacingMergeTree();
 
-CREATE TABLE IF NOT EXISTS ${database}.state_of_mind (
+CREATE TABLE IF NOT EXISTS state_of_mind (
     id UUID,
     start DateTime,
     end DateTime,
