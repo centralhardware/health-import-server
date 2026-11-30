@@ -4,7 +4,7 @@
 -- metrics: the old key (timestamp, metric_name) collapsed samples from different
 -- sources and unaggregated sleep segments into one row. Rebuild with source and
 -- segment start in the key, then add the fields of the special-shaped metrics.
-CREATE TABLE IF NOT EXISTS ${database}.metrics_v3 (
+CREATE TABLE IF NOT EXISTS metrics_v3 (
     timestamp DateTime('UTC'),
     metric_name LowCardinality(String),
     metric_unit LowCardinality(String),
@@ -38,18 +38,18 @@ CREATE TABLE IF NOT EXISTS ${database}.metrics_v3 (
 ) ENGINE = ReplacingMergeTree()
 ORDER BY (metric_name, timestamp, source, start);
 
-INSERT INTO ${database}.metrics_v3
+INSERT INTO metrics_v3
     (timestamp, metric_name, metric_unit, start, end, qty, min, avg, max,
      asleep, in_bed, sleep_source, in_bed_source)
 SELECT timestamp, metric_name, metric_unit, timestamp, timestamp, qty, min, avg, max,
        asleep, in_bed, sleep_source, in_bed_source
-FROM ${database}.metrics;
+FROM metrics;
 
-EXCHANGE TABLES ${database}.metrics AND ${database}.metrics_v3;
-DROP TABLE ${database}.metrics_v3;
+EXCHANGE TABLES metrics AND metrics_v3;
+DROP TABLE metrics_v3;
 
 -- workouts: version 2 fields
-ALTER TABLE ${database}.workouts
+ALTER TABLE workouts
     ADD COLUMN IF NOT EXISTS duration Float64 DEFAULT 0,
     ADD COLUMN IF NOT EXISTS source_name LowCardinality(String) DEFAULT '',
     ADD COLUMN IF NOT EXISTS source_identifier LowCardinality(String) DEFAULT '',
@@ -73,7 +73,7 @@ ALTER TABLE ${database}.workouts
     ADD COLUMN IF NOT EXISTS metadata String DEFAULT '';
 
 -- the remaining workout time series (basalEnergy, cyclingPower, swimStroke, ...)
-CREATE TABLE IF NOT EXISTS ${database}.workout_series (
+CREATE TABLE IF NOT EXISTS workout_series (
     workout_id UUID,
     series LowCardinality(String),
     timestamp DateTime('UTC'),
@@ -83,10 +83,10 @@ CREATE TABLE IF NOT EXISTS ${database}.workout_series (
 ) ENGINE = ReplacingMergeTree()
 ORDER BY (workout_id, series, timestamp);
 
-ALTER TABLE ${database}.state_of_mind
+ALTER TABLE state_of_mind
     ADD COLUMN IF NOT EXISTS metadata Map(String, String);
 
-CREATE TABLE IF NOT EXISTS ${database}.symptoms (
+CREATE TABLE IF NOT EXISTS symptoms (
     start DateTime('UTC'),
     end DateTime('UTC'),
     name LowCardinality(String),
@@ -97,7 +97,7 @@ CREATE TABLE IF NOT EXISTS ${database}.symptoms (
 ) ENGINE = ReplacingMergeTree()
 ORDER BY (name, start, source);
 
-CREATE TABLE IF NOT EXISTS ${database}.medications (
+CREATE TABLE IF NOT EXISTS medications (
     display_text String,
     nickname String DEFAULT '',
     start DateTime('UTC'),
@@ -112,7 +112,7 @@ CREATE TABLE IF NOT EXISTS ${database}.medications (
 ) ENGINE = ReplacingMergeTree()
 ORDER BY (display_text, start);
 
-CREATE TABLE IF NOT EXISTS ${database}.cycle_tracking (
+CREATE TABLE IF NOT EXISTS cycle_tracking (
     start DateTime('UTC'),
     end DateTime('UTC'),
     name LowCardinality(String),
@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS ${database}.cycle_tracking (
 ) ENGINE = ReplacingMergeTree()
 ORDER BY (name, start);
 
-CREATE TABLE IF NOT EXISTS ${database}.heart_rate_notifications (
+CREATE TABLE IF NOT EXISTS heart_rate_notifications (
     id UUID,
     notification LowCardinality(String),
     start DateTime('UTC'),
@@ -132,7 +132,7 @@ CREATE TABLE IF NOT EXISTS ${database}.heart_rate_notifications (
 ) ENGINE = ReplacingMergeTree()
 ORDER BY id;
 
-CREATE TABLE IF NOT EXISTS ${database}.heart_rate_notification_data (
+CREATE TABLE IF NOT EXISTS heart_rate_notification_data (
     notification_id UUID,
     start DateTime64(3, 'UTC'),
     end DateTime64(3, 'UTC'),

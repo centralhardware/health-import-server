@@ -20,8 +20,12 @@ Written in Rust (axum + the `clickhouse` HTTP client).
 | `heartRateNotifications` | `heart_rate_notifications`, `heart_rate_notification_data` |
 
 All timestamps are stored in UTC. Every table is a `ReplacingMergeTree` keyed on the record's
-content or id, so when the app re-sends an export the rows are replaced, not duplicated. Query with
-`FINAL`. Records with no id of their own (v1 workouts, ECGs, heart-rate notifications) get a
+content or id, so when the app re-sends an export the rows are replaced, not duplicated.
+
+Each table name is a `Buffer` (flushes after 10–60 s, or once it holds 1,000–100,000 rows), so
+frequent small uploads don't create a part per insert. The data itself lives in `<table>_data`.
+Query `<table>_data FINAL` for deduplicated results. Rows still in a buffer are lost if ClickHouse
+is killed hard before the flush. Records with no id of their own (v1 workouts, ECGs, heart-rate notifications) get a
 deterministic UUIDv5.
 
 The upload is written before the response goes out. A storage failure returns `500`, so the app
@@ -30,8 +34,9 @@ retries instead of treating the data as delivered.
 ## Migrations
 
 `migrations/V<n>__<name>.sql` are compiled into the binary and applied in order at startup. Each
-applied version is recorded in `<database>.schema_migrations`. `${database}` in a script is
-replaced with `CLICKHOUSE_DATABASE`. To add a migration, add the file and register it in
+applied version is recorded in `schema_migrations`. Table names are unqualified and resolve in
+`CLICKHOUSE_DATABASE`. The server does not create the database: run `setup.sql` once as an admin
+first. To add a migration, add the file and register it in
 `src/migrate.rs`.
 
 ## Configuration
@@ -40,7 +45,7 @@ replaced with `CLICKHOUSE_DATABASE`. To add a migration, add the file and regist
 |---|---|---|
 | `CLICKHOUSE_URL` | (required) | HTTP endpoint, e.g. `http://clickhouse:8123` |
 | `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | | |
-| `CLICKHOUSE_DATABASE` | `health` | created if missing |
+| `CLICKHOUSE_DATABASE` | `health` | must exist, see `setup.sql` |
 | `API_TOKEN` | | when set, `/upload` requires `Authorization: Bearer <token>` (add it as a header in the automation) |
 | `PORT` | `8080` | |
 | `MAX_BODY_MB` | `512` | |

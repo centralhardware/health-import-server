@@ -1,6 +1,7 @@
 //! Minimal Flyway-style runner: `migrations/V<n>__<name>.sql` are embedded at
 //! build time and applied in order once each, recorded in `schema_migrations`.
-//! `${database}` in the scripts is replaced with the configured database.
+//! Table names are unqualified: they resolve in the client's database
+//! (`CLICKHOUSE_DATABASE`), which must already exist.
 
 use clickhouse::{Client, Row};
 use serde::{Deserialize, Serialize};
@@ -27,10 +28,15 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "updated_schema",
         sql: include_str!("../migrations/V3__updated_schema.sql"),
     },
+    Migration {
+        version: 4,
+        name: "buffers",
+        sql: include_str!("../migrations/V4__buffers.sql"),
+    },
 ];
 
 /// Splits a script into statements: `--` comment lines dropped, `;` at a line end ends one.
-pub fn statements(sql: &str, database: &str) -> Vec<String> {
+pub fn statements(sql: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut current = String::new();
     for line in sql.lines() {
@@ -48,9 +54,7 @@ pub fn statements(sql: &str, database: &str) -> Vec<String> {
     if !current.trim().is_empty() {
         out.push(current.trim().to_string());
     }
-    out.into_iter()
-        .map(|s| s.replace("${database}", database))
-        .collect()
+    out
 }
 
 #[derive(Row, Serialize, Deserialize)]
@@ -59,34 +63,26 @@ struct Applied {
     name: String,
 }
 
-pub async fn run(client: &Client, database: &str) -> clickhouse::error::Result<()> {
+pub async fn run(client: &Client) -> clickhouse::error::Result<()> {
     client
-        .query(&format!("CREATE DATABASE IF NOT EXISTS `{database}`"))
-        .execute()
-        .await?;
-    client
-        .query(&format!(
-            "CREATE TABLE IF NOT EXISTS `{database}`.schema_migrations \
+        .query(
+            "CREATE TABLE IF NOT EXISTS schema_migrations \
              (version UInt32, name String, applied_at DateTime DEFAULT now()) \
-             ENGINE = MergeTree ORDER BY version"
-        ))
+             ENGINE = MergeTree ORDER BY version",
+        )
         .execute()
         .await?;
     let applied: Vec<u32> = client
-        .query(&format!(
-            "SELECT version FROM `{database}`.schema_migrations"
-        ))
+        .query("SELECT version FROM schema_migrations")
         .fetch_all::<u32>()
         .await?;
 
     for m in MIGRATIONS.iter().filter(|m| !applied.contains(&m.version)) {
         log::info!("applying migration V{}__{}", m.version, m.name);
-        for stmt in statements(m.sql, database) {
+        for stmt in statements(m.sql) {
             client.query(&stmt).execute().await?;
         }
-        let mut insert = client
-            .insert::<Applied>(&format!("{database}.schema_migrations"))
-            .await?;
+        let mut insert = client.insert::<Applied>("schema_migrations").await?;
         insert
             .write(&Applied {
                 version: m.version,
@@ -111,15 +107,12 @@ mod tests {
 
     #[test]
     fn splits_and_substitutes() {
-        let all: Vec<String> = MIGRATIONS
-            .iter()
-            .flat_map(|m| statements(m.sql, "health"))
-            .collect();
-        assert!(all.iter().all(|s| !s.contains("${database}")));
+        let all: Vec<String> = MIGRATIONS.iter().flat_map(|m| statements(m.sql)).collect();
+        assert!(all.iter().all(|s| !s.contains("${")));
         assert!(all.iter().all(|s| !s.ends_with(';')));
         assert!(
             all.iter()
-                .any(|s| s.starts_with("EXCHANGE TABLES health.metrics"))
+                .any(|s| s.starts_with("EXCHANGE TABLES metrics AND metrics_v3"))
         );
     }
 }

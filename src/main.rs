@@ -49,10 +49,8 @@ async fn main() {
         client = client.with_password(p);
     }
 
-    migrate::run(&client, &database)
-        .await
-        .expect("migrations failed");
     let client = client.with_database(&database);
+    migrate::run(&client).await.expect("migrations failed");
 
     let token = env("API_TOKEN");
     if token.is_none() {
