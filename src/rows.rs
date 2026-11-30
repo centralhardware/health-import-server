@@ -82,57 +82,66 @@ pub struct MetricRow {
     pub extra: Vec<(String, f64)>,
 }
 
+/// Rows for every sample, materialized at once. Used by tests; the store
+/// streams with [`metric_row`] instead.
+#[cfg(test)]
 pub fn metric_rows(metrics: &[Metric]) -> Vec<MetricRow> {
-    let mut rows = Vec::new();
-    for m in metrics {
-        for x in &m.data {
-            let Some(timestamp) = time::parse_opt(x.date.as_ref()) else {
-                continue;
-            };
-            let start =
-                time::parse_opt(x.start_date.as_ref().or(x.start.as_ref())).unwrap_or(timestamp);
-            let end = time::parse_opt(x.end_date.as_ref().or(x.end.as_ref())).unwrap_or(timestamp);
-            let mut extra: Vec<(String, f64)> = x
-                .extra
-                .iter()
-                .filter_map(|(k, v)| v.as_f64().map(|n| (k.clone(), n)))
-                .collect();
-            extra.sort_by(|a, b| a.0.cmp(&b.0));
-            rows.push(MetricRow {
-                timestamp,
-                metric_name: m.name.clone(),
-                metric_unit: m.units.clone(),
-                source: s(&x.source),
-                start,
-                end,
-                qty: x.qty.unwrap_or_default(),
-                min: x.min.unwrap_or_default(),
-                avg: x.avg.unwrap_or_default(),
-                max: x.max.unwrap_or_default(),
-                value: x.value.as_ref().map(value_to_string).unwrap_or_default(),
-                systolic: x.systolic.unwrap_or_default(),
-                diastolic: x.diastolic.unwrap_or_default(),
-                meal_time: s(&x.meal_time),
-                food_type: s(&x.food_type),
-                reason: s(&x.reason),
-                total_sleep: x.total_sleep.unwrap_or_default(),
-                asleep: x.asleep.unwrap_or_default(),
-                core: x.core.unwrap_or_default(),
-                deep: x.deep.unwrap_or_default(),
-                rem: x.rem.unwrap_or_default(),
-                awake: x.awake.unwrap_or_default(),
-                in_bed: x.in_bed.unwrap_or_default(),
-                sleep_start: time::parse_opt(x.sleep_start.as_ref()),
-                sleep_end: time::parse_opt(x.sleep_end.as_ref()),
-                in_bed_start: time::parse_opt(x.in_bed_start.as_ref()),
-                in_bed_end: time::parse_opt(x.in_bed_end.as_ref()),
-                sleep_source: s(&x.sleep_source),
-                in_bed_source: s(&x.in_bed_source),
-                extra,
-            });
+    metrics
+        .iter()
+        .flat_map(|m| m.data.iter().filter_map(move |raw| metric_row(m, raw)))
+        .collect()
+}
+
+/// Parses one raw sample of `m` into a row; malformed or undated samples are skipped.
+pub fn metric_row(m: &Metric, raw: &serde_json::value::RawValue) -> Option<MetricRow> {
+    let x: Sample = match serde_json::from_str(raw.get()) {
+        Ok(x) => x,
+        Err(err) => {
+            log::warn!("skipping malformed {} sample: {err}", m.name);
+            return None;
         }
-    }
-    rows
+    };
+    let timestamp = time::parse_opt(x.date.as_ref())?;
+    let start = time::parse_opt(x.start_date.as_ref().or(x.start.as_ref())).unwrap_or(timestamp);
+    let end = time::parse_opt(x.end_date.as_ref().or(x.end.as_ref())).unwrap_or(timestamp);
+    let mut extra: Vec<(String, f64)> = x
+        .extra
+        .iter()
+        .filter_map(|(k, v)| v.as_f64().map(|n| (k.clone(), n)))
+        .collect();
+    extra.sort_by(|a, b| a.0.cmp(&b.0));
+    Some(MetricRow {
+        timestamp,
+        metric_name: m.name.clone(),
+        metric_unit: m.units.clone(),
+        source: s(&x.source),
+        start,
+        end,
+        qty: x.qty.unwrap_or_default(),
+        min: x.min.unwrap_or_default(),
+        avg: x.avg.unwrap_or_default(),
+        max: x.max.unwrap_or_default(),
+        value: x.value.as_ref().map(value_to_string).unwrap_or_default(),
+        systolic: x.systolic.unwrap_or_default(),
+        diastolic: x.diastolic.unwrap_or_default(),
+        meal_time: s(&x.meal_time),
+        food_type: s(&x.food_type),
+        reason: s(&x.reason),
+        total_sleep: x.total_sleep.unwrap_or_default(),
+        asleep: x.asleep.unwrap_or_default(),
+        core: x.core.unwrap_or_default(),
+        deep: x.deep.unwrap_or_default(),
+        rem: x.rem.unwrap_or_default(),
+        awake: x.awake.unwrap_or_default(),
+        in_bed: x.in_bed.unwrap_or_default(),
+        sleep_start: time::parse_opt(x.sleep_start.as_ref()),
+        sleep_end: time::parse_opt(x.sleep_end.as_ref()),
+        in_bed_start: time::parse_opt(x.in_bed_start.as_ref()),
+        in_bed_end: time::parse_opt(x.in_bed_end.as_ref()),
+        sleep_source: s(&x.sleep_source),
+        in_bed_source: s(&x.in_bed_source),
+        extra,
+    })
 }
 
 #[derive(Row, Serialize, Debug)]

@@ -7,6 +7,7 @@ use std::collections::HashMap;
 
 use serde::Deserialize;
 use serde_json::Value;
+use serde_json::value::RawValue;
 
 #[derive(Deserialize)]
 pub struct ExportWrapper {
@@ -36,8 +37,10 @@ pub struct Metric {
     pub name: String,
     #[serde(default)]
     pub units: String,
+    /// Kept as raw JSON and parsed one sample at a time while inserting:
+    /// a parsed `Sample` is ~7x its JSON size, which OOM-killed big exports.
     #[serde(default)]
-    pub data: Vec<Sample>,
+    pub data: Vec<Box<RawValue>>,
 }
 
 #[derive(Deserialize, Default)]
