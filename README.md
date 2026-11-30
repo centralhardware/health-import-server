@@ -16,7 +16,6 @@ Written in Rust (axum + the `clickhouse` HTTP client).
 | `ecg` | `ecg`, `ecg_voltage` |
 | `symptoms` | `symptoms` |
 | `medications` | `medications` |
-| `cycleTracking` | `cycle_tracking` |
 | `heartRateNotifications` | `heart_rate_notifications`, `heart_rate_notification_data` |
 
 All timestamps are stored in UTC. Every table is a `ReplacingMergeTree` keyed on the record's

@@ -22,7 +22,6 @@ pub struct Export {
     pub ecg: Vec<Ecg>,
     pub symptoms: Vec<Symptom>,
     pub medications: Vec<Medication>,
-    pub cycle_tracking: Vec<CycleTracking>,
     pub heart_rate_notifications: Vec<HeartRateNotification>,
 }
 
@@ -254,16 +253,6 @@ pub struct Coding {
     pub code: Option<String>,
     pub system: Option<String>,
     pub version: Option<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-pub struct CycleTracking {
-    pub start: Option<String>,
-    pub end: Option<String>,
-    pub name: Option<String>,
-    pub value: Option<String>,
-    pub is_cycle_start: Option<bool>,
 }
 
 #[derive(Deserialize, Default)]

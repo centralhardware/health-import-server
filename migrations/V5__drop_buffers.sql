@@ -45,7 +45,8 @@ DROP TABLE medications;
 RENAME TABLE medications_data TO medications;
 
 DROP TABLE cycle_tracking;
-RENAME TABLE cycle_tracking_data TO cycle_tracking;
+-- cycle tracking is not stored any more
+DROP TABLE cycle_tracking_data;
 
 DROP TABLE heart_rate_notifications;
 RENAME TABLE heart_rate_notifications_data TO heart_rate_notifications;

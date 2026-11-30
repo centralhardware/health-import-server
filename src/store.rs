@@ -111,12 +111,6 @@ impl Store {
             &mut saved,
         )
         .await?;
-        self.insert(
-            "cycle_tracking",
-            &cycle_tracking_rows(&export.cycle_tracking),
-            &mut saved,
-        )
-        .await?;
 
         let (notes, data) = heart_rate_notification_rows(&export.heart_rate_notifications);
         self.insert("heart_rate_notifications", &notes, &mut saved)
