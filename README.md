@@ -49,15 +49,14 @@ first. To add a migration, add the file and register it in
 | `API_TOKEN` | | when set, `/upload` requires `Authorization: Bearer <token>` (add it as a header in the automation) |
 | `PORT` | `8080` | |
 | `MAX_BODY_MB` | `512` | |
-| `RUST_LOG` | | e.g. `info` |
+| `RUST_LOG` | `info,clickhouse=warn` | |
 
 `GET /health` returns 200 when ClickHouse answers.
 
 ## Running
 
 ```
-docker run -p 8080:8080 -e CLICKHOUSE_URL=http://clickhouse:8123 -e RUST_LOG=info \
-  ghcr.io/centralhardware/health-import-server:latest
+docker run -p 8080:8080 -e CLICKHOUSE_URL=http://clickhouse:8123 ghcr.io/centralhardware/health-import-server:latest
 ```
 
 In Health Auto Export, create a REST API automation that points to `http://<host>:8080/upload`, with
