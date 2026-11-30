@@ -129,6 +129,8 @@ async fn upload(
     match app.store.save(&export).await {
         Ok(saved) => {
             log::info!("saved {} rows from {summary}", saved.rows);
+            let store = app.store.clone();
+            tokio::spawn(async move { store.optimize(&saved.tables).await });
             (
                 StatusCode::OK,
                 format!("Saved {} rows: {summary}", saved.rows),

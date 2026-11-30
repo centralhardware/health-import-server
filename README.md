@@ -20,12 +20,9 @@ Written in Rust (axum + the `clickhouse` HTTP client).
 | `heartRateNotifications` | `heart_rate_notifications`, `heart_rate_notification_data` |
 
 All timestamps are stored in UTC. Every table is a `ReplacingMergeTree` keyed on the record's
-content or id, so when the app re-sends an export the rows are replaced, not duplicated.
-
-Each table name is a `Buffer` (flushes after 10–60 s, or once it holds 1,000–100,000 rows), so
-frequent small uploads don't create a part per insert. The data itself lives in `<table>_data`.
-Query `<table>_data FINAL` for deduplicated results. Rows still in a buffer are lost if ClickHouse
-is killed hard before the flush. Records with no id of their own (v1 workouts, ECGs, heart-rate notifications) get a
+content or id, so when the app re-sends an export the rows are replaced, not duplicated. Each
+upload is written in one insert per table, and the touched tables then get `OPTIMIZE ... FINAL`
+in the background so duplicates collapse right away. Records with no id of their own (v1 workouts, ECGs, heart-rate notifications) get a
 deterministic UUIDv5.
 
 The upload is written before the response goes out. A storage failure returns `500`, so the app
