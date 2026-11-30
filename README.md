@@ -14,8 +14,6 @@ Written in Rust (axum + the `clickhouse` HTTP client).
 | `workouts` (v1 and v2) | `workouts`, `workout_routes`, `workout_heart_rate_data`, `workout_heart_rate_recovery`, `workout_step_count_log`, `workout_walking_running_distance`, `workout_active_energy`, and `workout_series` for every other time series (basalEnergy, cyclingPower, ...). Any other `{qty, units}` totals go into `workouts.quantities` |
 | `stateOfMind` | `state_of_mind` |
 | `ecg` | `ecg`, `ecg_voltage` |
-| `symptoms` | `symptoms` |
-| `medications` | `medications` |
 | `heartRateNotifications` | `heart_rate_notifications`, `heart_rate_notification_data` |
 
 All timestamps are stored in UTC. Every table is a `ReplacingMergeTree` keyed on the record's
