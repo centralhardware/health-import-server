@@ -5,7 +5,7 @@ use axum::{
     Router,
     body::Bytes,
     extract::{DefaultBodyLimit, State},
-    http::{HeaderMap, StatusCode, header},
+    http::StatusCode,
     routing::{get, post},
 };
 use clickhouse::Client;
@@ -19,7 +19,6 @@ mod time;
 struct App {
     store: store::Store,
     client: Client,
-    token: Option<String>,
 }
 
 fn env(name: &str) -> Option<String> {
@@ -57,10 +56,6 @@ async fn main() {
     let client = client.with_database(&database);
     migrate::run(&client).await.expect("migrations failed");
 
-    let token = env("API_TOKEN");
-    if token.is_none() {
-        log::warn!("API_TOKEN not set: /upload accepts unauthenticated requests");
-    }
     let max_body_mb: usize = env("MAX_BODY_MB")
         .and_then(|v| v.parse().ok())
         .unwrap_or(512);
@@ -68,7 +63,6 @@ async fn main() {
     let app = Arc::new(App {
         store: store::Store::new(client.clone()),
         client,
-        token,
     });
     let router = Router::new()
         .route("/upload", post(upload))
@@ -87,23 +81,7 @@ async fn main() {
         .expect("server");
 }
 
-fn authorized(headers: &HeaderMap, token: &Option<String>) -> bool {
-    let Some(token) = token else { return true };
-    headers
-        .get(header::AUTHORIZATION)
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.strip_prefix("Bearer "))
-        .is_some_and(|v| v == token)
-}
-
-async fn upload(
-    State(app): State<Arc<App>>,
-    headers: HeaderMap,
-    body: Bytes,
-) -> (StatusCode, String) {
-    if !authorized(&headers, &app.token) {
-        return (StatusCode::UNAUTHORIZED, "unauthorized".into());
-    }
+async fn upload(State(app): State<Arc<App>>, body: Bytes) -> (StatusCode, String) {
     let export = match payload::parse(&body) {
         Ok(e) => e,
         Err(err) => {
@@ -152,20 +130,5 @@ async fn health(State(app): State<Arc<App>>) -> StatusCode {
             log::warn!("health check failed: {err}");
             StatusCode::SERVICE_UNAVAILABLE
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn bearer_auth() {
-        let mut h = HeaderMap::new();
-        assert!(authorized(&h, &None));
-        assert!(!authorized(&h, &Some("t".into())));
-        h.insert(header::AUTHORIZATION, "Bearer t".parse().unwrap());
-        assert!(authorized(&h, &Some("t".into())));
-        assert!(!authorized(&h, &Some("x".into())));
     }
 }
