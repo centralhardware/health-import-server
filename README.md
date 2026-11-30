@@ -46,12 +46,13 @@ first. To add a migration, add the file and register it in
 | `CLICKHOUSE_URL` | (required) | HTTP endpoint, e.g. `http://clickhouse:8123` |
 | `CLICKHOUSE_USER` / `CLICKHOUSE_PASSWORD` | | |
 | `CLICKHOUSE_DATABASE` | `health` | must exist, see `setup.sql` |
-| `API_TOKEN` | | when set, `/upload` requires `Authorization: Bearer <token>` (add it as a header in the automation) |
 | `PORT` | `8080` | |
 | `MAX_BODY_MB` | `512` | |
 | `RUST_LOG` | `info,clickhouse=warn` | |
 
 `GET /health` returns 200 when ClickHouse answers.
+
+There is no authentication: expose the port on a private network only.
 
 ## Running
 
