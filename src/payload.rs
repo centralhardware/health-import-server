@@ -21,8 +21,6 @@ pub struct Export {
     pub workouts: Vec<Workout>,
     pub state_of_mind: Vec<StateOfMind>,
     pub ecg: Vec<Ecg>,
-    pub symptoms: Vec<Symptom>,
-    pub medications: Vec<Medication>,
     pub heart_rate_notifications: Vec<HeartRateNotification>,
 }
 
@@ -220,42 +218,6 @@ pub struct EcgVoltage {
     pub date: Option<f64>,
     pub voltage: Option<f64>,
     pub units: Option<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Symptom {
-    pub start: Option<String>,
-    pub end: Option<String>,
-    pub name: Option<String>,
-    pub severity: Option<String>,
-    pub cycle_start: Option<bool>,
-    pub user_entered: Option<bool>,
-    pub source: Option<String>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Medication {
-    pub display_text: Option<String>,
-    pub nickname: Option<String>,
-    pub start: Option<String>,
-    pub end: Option<String>,
-    pub scheduled_date: Option<String>,
-    pub status: Option<String>,
-    pub is_archived: Option<bool>,
-    pub dosage: Option<f64>,
-    pub scheduled_dosage: Option<f64>,
-    pub units: Option<String>,
-    pub codings: Vec<Coding>,
-}
-
-#[derive(Deserialize, Default)]
-#[serde(default)]
-pub struct Coding {
-    pub code: Option<String>,
-    pub system: Option<String>,
-    pub version: Option<String>,
 }
 
 #[derive(Deserialize, Default)]

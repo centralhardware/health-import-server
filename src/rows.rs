@@ -564,80 +564,6 @@ pub fn ecg_rows(items: &[Ecg]) -> (Vec<EcgRow>, Vec<EcgVoltageRow>) {
 }
 
 #[derive(Row, Serialize, Debug)]
-pub struct SymptomRow {
-    #[serde(with = "dt::datetime")]
-    pub start: DateTime<Utc>,
-    #[serde(with = "dt::datetime")]
-    pub end: DateTime<Utc>,
-    pub name: String,
-    pub severity: String,
-    pub cycle_start: bool,
-    pub user_entered: bool,
-    pub source: String,
-}
-
-pub fn symptom_rows(items: &[Symptom]) -> Vec<SymptomRow> {
-    items
-        .iter()
-        .filter_map(|x| {
-            let start = time::parse_opt(x.start.as_ref())?;
-            Some(SymptomRow {
-                start,
-                end: time::parse_opt(x.end.as_ref()).unwrap_or(start),
-                name: x.name.clone()?,
-                severity: s(&x.severity),
-                cycle_start: x.cycle_start.unwrap_or_default(),
-                user_entered: x.user_entered.unwrap_or_default(),
-                source: s(&x.source),
-            })
-        })
-        .collect()
-}
-
-#[derive(Row, Serialize, Debug)]
-pub struct MedicationRow {
-    pub display_text: String,
-    pub nickname: String,
-    #[serde(with = "dt::datetime")]
-    pub start: DateTime<Utc>,
-    #[serde(with = "dt::datetime::option")]
-    pub end: Option<DateTime<Utc>>,
-    #[serde(with = "dt::datetime::option")]
-    pub scheduled_date: Option<DateTime<Utc>>,
-    pub status: String,
-    pub is_archived: bool,
-    pub dosage: Option<f64>,
-    pub scheduled_dosage: Option<f64>,
-    pub units: String,
-    pub codings: Vec<(String, String, String)>,
-}
-
-pub fn medication_rows(items: &[Medication]) -> Vec<MedicationRow> {
-    items
-        .iter()
-        .filter_map(|x| {
-            Some(MedicationRow {
-                display_text: x.display_text.clone()?,
-                nickname: s(&x.nickname),
-                start: time::parse_opt(x.start.as_ref())?,
-                end: time::parse_opt(x.end.as_ref()),
-                scheduled_date: time::parse_opt(x.scheduled_date.as_ref()),
-                status: s(&x.status),
-                is_archived: x.is_archived.unwrap_or_default(),
-                dosage: x.dosage,
-                scheduled_dosage: x.scheduled_dosage,
-                units: s(&x.units),
-                codings: x
-                    .codings
-                    .iter()
-                    .map(|c| (s(&c.code), s(&c.system), s(&c.version)))
-                    .collect(),
-            })
-        })
-        .collect()
-}
-
-#[derive(Row, Serialize, Debug)]
 pub struct HeartRateNotificationRow {
     #[serde(with = "clickhouse::serde::uuid")]
     pub id: Uuid,
@@ -769,8 +695,6 @@ mod tests {
         let (ecg, volts) = ecg_rows(&e.ecg);
         assert_eq!(ecg[0].number_of_voltage_measurements, 2);
         assert_eq!(volts[1].sample_index, 1);
-        assert_eq!(symptom_rows(&e.symptoms).len(), 1);
-        assert_eq!(medication_rows(&e.medications)[0].codings[0].0, "5640");
         let (n, d) = heart_rate_notification_rows(&e.heart_rate_notifications);
         assert_eq!((n.len(), d.len()), (1, 1));
         assert_eq!(d[0].notification_id, n[0].id);

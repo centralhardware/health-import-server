@@ -132,15 +132,6 @@ impl Store {
         self.insert("ecg", &ecg, &mut saved).await?;
         self.insert("ecg_voltage", &voltages, &mut saved).await?;
 
-        self.insert("symptoms", &symptom_rows(&export.symptoms), &mut saved)
-            .await?;
-        self.insert(
-            "medications",
-            &medication_rows(&export.medications),
-            &mut saved,
-        )
-        .await?;
-
         let (notes, data) = heart_rate_notification_rows(&export.heart_rate_notifications);
         self.insert("heart_rate_notifications", &notes, &mut saved)
             .await?;

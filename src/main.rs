@@ -90,15 +90,13 @@ async fn upload(State(app): State<Arc<App>>, body: Bytes) -> (StatusCode, String
         }
     };
     let summary = format!(
-        "{} metrics ({} samples), {} workouts, {} state of mind, {} ECG, {} symptoms, \
-         {} medications, {} heart rate notifications",
+        "{} metrics ({} samples), {} workouts, {} state of mind, {} ECG, \
+         {} heart rate notifications",
         export.metrics.len(),
         export.total_samples(),
         export.workouts.len(),
         export.state_of_mind.len(),
         export.ecg.len(),
-        export.symptoms.len(),
-        export.medications.len(),
         export.heart_rate_notifications.len(),
     );
     // The export now owns copies of everything it needs.
