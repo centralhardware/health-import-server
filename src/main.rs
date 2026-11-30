@@ -28,7 +28,12 @@ fn env(name: &str) -> Option<String> {
 
 #[tokio::main]
 async fn main() {
-    pretty_env_logger::init_timed();
+    // The clickhouse crate logs a span per query/response at info, which buries
+    // the server's own lines; keep it at warn unless RUST_LOG says otherwise.
+    let filter = env("RUST_LOG").unwrap_or_else(|| "info,clickhouse=warn".to_string());
+    pretty_env_logger::formatted_timed_builder()
+        .parse_filters(&filter)
+        .init();
     let port: u16 = env("PORT").and_then(|p| p.parse().ok()).unwrap_or(8080);
 
     // Used by the Dockerfile HEALTHCHECK: the runtime image has no curl.
