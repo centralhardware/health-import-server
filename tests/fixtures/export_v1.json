@@ -1,0 +1,4 @@
+{"data":{"metrics":[],"workouts":[{"name":"Walking","start":"2024-02-06 14:30:00 -0800","end":"2024-02-06 15:00:00 -0800",
+ "activeEnergy":{"qty":120,"units":"kcal"},"totalEnergy":{"qty":150,"units":"kcal"},"distance":{"qty":2.1,"units":"km"},
+ "heartRateData":[{"date":"2024-02-06 14:31:00 -0800","qty":95,"units":"bpm"}],
+ "route":[{"lat":37.7,"lon":-122.4,"altitude":10,"timestamp":"2024-02-06 14:31:00 -0800"}]}]}}

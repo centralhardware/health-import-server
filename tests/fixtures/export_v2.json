@@ -1,0 +1,25 @@
+{"data":{
+ "metrics":[
+  {"name":"step_count","units":"count","data":[{"date":"2026-11-29 10:00:00 +0700","qty":120,"source":"iPhone"},{"date":"2026-11-29 10:00:00 +0700","qty":80,"source":"Watch"}]},
+  {"name":"heart_rate","units":"count/min","data":[{"date":"2026-11-29 10:00:00 +0700","Min":60,"Avg":70,"Max":90,"source":"Watch"}]},
+  {"name":"blood_pressure","units":"mmHg","data":[{"date":"2026-11-29 08:00:00 +0700","systolic":120,"diastolic":80}]},
+  {"name":"sleep_analysis","units":"hr","data":[{"date":"2026-11-29 00:00:00 +0700","startDate":"2026-11-29 01:00:00 +0700","endDate":"2026-11-29 02:00:00 +0700","qty":1,"value":"Deep"}]},
+  {"name":"sexual_activity","units":"count","data":[{"date":"2026-11-29 00:00:00 +0700","Protection Used":1,"Unspecified":0}]}
+ ],
+ "workouts":[{"id":"8F0D2E86-5D4A-4C1B-9A3B-2B0E7E1A6C11","name":"Outdoor Run","start":"2026-11-29 07:00:00 +0700","end":"2026-11-29 07:30:00 +0700","duration":1800,
+   "location":"Outdoor","isIndoor":false,"source":{"name":"Watch","identifier":"com.apple.health"},
+   "activeEnergyBurned":{"qty":300,"units":"kcal"},"avgSpeed":{"qty":10.2,"units":"km/hr"},
+   "heartRate":{"min":{"qty":100,"units":"bpm"},"avg":{"qty":150,"units":"bpm"},"max":{"qty":175,"units":"bpm"}},
+   "heartRateData":[{"date":"2026-11-29 07:01:00 +0700","Min":100,"Avg":110,"Max":120,"units":"bpm"}],
+   "activeEnergy":[{"date":"2026-11-29 07:01:00 +0700","qty":10,"units":"kcal"}],
+   "basalEnergy":[{"date":"2026-11-29 07:01:00 +0700","qty":1.5,"units":"kcal"}],
+   "route":[{"latitude":13.7,"longitude":100.5,"altitude":5,"timestamp":"2026-11-29 07:01:00 +0700","speed":2.8}],
+   "metadata":{"weather":"clear"}}],
+ "stateOfMind":[{"id":"1E0C4F56-6A51-4D59-9C1D-0F3E1B2A3C4D","start":"2026-11-29T03:00:00Z","end":"2026-11-29T03:00:00Z","kind":"daily_mood","labels":["calm","it's fine"],"associations":["work"],"valence":0.4,"valenceClassification":"slightly_pleasant","metadata":{"note":"x"}}],
+ "ecg":[{"start":"2026-11-29 09:00:00 +0700","end":"2026-11-29 09:00:30 +0700","classification":"Sinus Rhythm","averageHeartRate":66,"samplingFrequency":512,"source":"Watch","voltageMeasurements":[{"date":1764381600.0,"voltage":12.5,"units":"mcV"},{"date":1764381600.0,"voltage":13.1,"units":"mcV"}]}],
+ "symptoms":[{"start":"2026-11-29 09:00:00 +0700","end":"2026-11-29 09:00:00 +0700","name":"Headache","severity":"Mild","userEntered":true,"source":"Health"}],
+ "medications":[{"displayText":"Ibuprofen","start":"2026-11-29 09:00:00 +0700","status":"Taken","isArchived":false,"dosage":1,"units":"tablet","codings":[{"code":"5640","system":"rxnorm","version":""}]}],
+ "cycleTracking":[{"start":"2026-11-29 00:00:00 +0700","end":"2026-11-29 00:00:00 +0700","name":"Menstrual Flow","value":"Light","isCycleStart":true}],
+ "heartRateNotifications":[{"heartNotification":"high_heart_rate_notification","start":"2026-11-29 12:00:00 +0700","end":"2026-11-29 12:10:00 +0700","threshold":120,"source":{"name":"Watch","identifier":"x"},"heartRateData":[{"qty":125,"units":"count/min","start":1764392400,"end":1764392460}]}],
+ "someFutureType":[{"x":1}]
+}}
