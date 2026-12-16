@@ -18,7 +18,7 @@ fn derive_id(parts: &[&str]) -> Uuid {
 }
 
 /// The app's ids are UUIDs; anything else is hashed into one.
-fn uuid_or_derive(id: Option<&String>, fallback: &[&str]) -> Uuid {
+pub(crate) fn uuid_or_derive(id: Option<&String>, fallback: &[&str]) -> Uuid {
     match id {
         Some(s) => Uuid::parse_str(s).unwrap_or_else(|_| derive_id(&[s])),
         None => derive_id(fallback),

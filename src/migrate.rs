@@ -43,6 +43,11 @@ pub const MIGRATIONS: &[Migration] = &[
         name: "drop_symptoms_medications",
         sql: include_str!("../migrations/V6__drop_symptoms_medications.sql"),
     },
+    Migration {
+        version: 7,
+        name: "workout_notifications",
+        sql: include_str!("../migrations/V7__workout_notifications.sql"),
+    },
 ];
 
 /// Splits a script into statements: `--` comment lines dropped, `;` at a line end ends one.

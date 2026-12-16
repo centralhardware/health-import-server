@@ -11,6 +11,7 @@ use axum::{
 use clickhouse::Client;
 
 mod migrate;
+mod notify;
 mod payload;
 mod rows;
 mod store;
@@ -19,6 +20,7 @@ mod time;
 struct App {
     store: store::Store,
     client: Client,
+    notifier: Option<Arc<notify::Notifier>>,
 }
 
 fn env(name: &str) -> Option<String> {
@@ -62,6 +64,7 @@ async fn main() {
 
     let app = Arc::new(App {
         store: store::Store::new(client.clone()),
+        notifier: notify::Notifier::from_env(client.clone()).map(Arc::new),
         client,
     });
     let router = Router::new()
@@ -101,6 +104,7 @@ async fn upload(State(app): State<Arc<App>>, body: Bytes) -> (StatusCode, String
     );
     // The export now owns copies of everything it needs.
     drop(body);
+    let export = Arc::new(export);
     // Stored before answering: a failure returns 500 so the app retries the
     // export instead of believing it was saved.
     match app.store.save(&export).await {
@@ -108,6 +112,12 @@ async fn upload(State(app): State<Arc<App>>, body: Bytes) -> (StatusCode, String
             log::info!("saved {} rows from {summary}", saved.rows);
             let store = app.store.clone();
             tokio::spawn(async move { store.optimize(&saved.tables).await });
+            if let Some(notifier) = app.notifier.clone()
+                && !export.workouts.is_empty()
+            {
+                let export = export.clone();
+                tokio::spawn(async move { notifier.run(&export.workouts).await });
+            }
             (
                 StatusCode::OK,
                 format!("Saved {} rows: {summary}", saved.rows),

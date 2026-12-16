@@ -13,3 +13,6 @@ chrono = { version = "0.4", features = ["serde"] }
 uuid = { version = "1", features = ["v5", "serde"] }
 log = "0.4"
 pretty_env_logger = "0.5"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "multipart"] }
+image = { version = "0.25", default-features = false, features = ["png"] }
+imageproc = { version = "0.25", default-features = false }

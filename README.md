@@ -43,6 +43,16 @@ first. To add a migration, add the file and register it in
 | `PORT` | `8080` | |
 | `MAX_BODY_MB` | `512` | |
 | `RUST_LOG` | `info,clickhouse=warn` | |
+| `TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID` | | set both to post each new workout to Telegram |
+| `TELEGRAM_THREAD_ID` | | forum topic to post into |
+| `NOTIFY_MAX_AGE_HOURS` | `24` | workouts that ended earlier than this are not posted |
+
+## Workout notifications
+
+With the Telegram variables set, every workout that ended within `NOTIFY_MAX_AGE_HOURS` is posted
+once: a caption with time, duration, distance and pace, active energy, heart rate, elevation and
+weather, on top of an OpenStreetMap map of the route (text only for indoor workouts). Posted ids
+go into `workout_notifications`, so re-sent exports do not post again.
 
 `GET /health` returns 200 when ClickHouse answers.
 
