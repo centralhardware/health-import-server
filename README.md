@@ -59,4 +59,4 @@ format JSON and export version 2.
 
 ## License
 
-MIT
+AGPL-3.0, see [LICENSE](LICENSE).
